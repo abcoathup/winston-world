@@ -9,12 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="Winston World">
 <meta name="theme-color" content="#0d0a14">
 <title>Winston World</title>
-<meta name="description" content="Walk the castle, graveyard and haunted house and catch 22 dangerous creatures with a bubble gun.">
+<meta name="description" content="Walk the castle, graveyard, haunted house and swamp and catch 22 dangerous creatures with a bubble gun.">
 <link rel="canonical" href="https://abcoathup.github.io/winston-world/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Winston World">
 <meta property="og:title" content="Winston World">
-<meta property="og:description" content="Walk the castle, graveyard and haunted house and catch 22 dangerous creatures with a bubble gun.">
+<meta property="og:description" content="Walk the castle, graveyard, haunted house and swamp and catch 22 dangerous creatures with a bubble gun.">
 <meta property="og:url" content="https://abcoathup.github.io/winston-world/">
 <meta property="og:image" content="https://abcoathup.github.io/winston-world/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Winston, a blocky boy with a big afro and purple t-shirt, faces a bear, boar, rhino and wolf in a gothic castle courtyard.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Winston World">
-<meta name="twitter:description" content="Walk the castle, graveyard and haunted house and catch 22 dangerous creatures with a bubble gun.">
+<meta name="twitter:description" content="Walk the castle, graveyard, haunted house and swamp and catch 22 dangerous creatures with a bubble gun.">
 <meta name="twitter:image" content="https://abcoathup.github.io/winston-world/og.jpg">
 <link rel="icon" type="image/png" href="https://abcoathup.github.io/winston-world/favicon.png">
 <link rel="apple-touch-icon" href="https://abcoathup.github.io/winston-world/apple-touch-icon.png">
@@ -177,8 +177,9 @@ const byId={};CREATURES.forEach(c=>byId[c.id]=c);
 const FLY={bee:1,mozzie:1,puffer:1,octo:1,jelly:1,shark:1};
 const LEVELS=[
  {id:'castle',name:'The Castle',blurb:'',ids:['boar','wolf','bear','lion','rhino','tiger','trex']},
- {id:'graveyard',name:'The Graveyard',blurb:'Seven crawling, biting things',ids:['bee','frog','mozzie','snake','spider','scorpion','komodo']},
- {id:'house',name:'The Haunted House',blurb:'Eight horrors from the flooded cellar',ids:['crab','snail','puffer','octo','jelly','croc','hippo','shark']}
+ {id:'graveyard',name:'The Graveyard',blurb:'',ids:['bee','spider','scorpion','komodo']},
+ {id:'house',name:'The Haunted House',blurb:'',ids:['crab','snail','puffer','octo','jelly','shark']},
+ {id:'swamp',name:'The Swamp',blurb:'',ids:['frog','mozzie','snake','croc','hippo']}
 ];
 
 /* ---------- save ---------- */
@@ -232,11 +233,17 @@ const TEX={
  pumpkin:tex(15,a=>{a.speck('#c8641e',16);for(let x=3;x<16;x+=4)a.r(x,0,1,16,'#99450f');a.r(3,5,3,3,'#ffe27a');a.r(10,5,3,3,'#ffe27a');a.r(4,10,8,2,'#ffe27a');a.r(6,12,4,1,'#ffe27a');}),
  books:tex(16,a=>{a.r(0,0,16,16,'#2e1f17');const cs=['#7a1830','#1f5a3c','#4b2b7a','#1d3360','#8a6a20'];for(const y0 of[1,9])for(let x=1;x<15;x+=2)a.r(x,y0+Math.floor(a.R()*2),2,6,cs[Math.floor(a.R()*5)]);}),
  carpet:tex(17,a=>{a.speck('#5c1a2a',10);a.r(0,0,16,1,'#b8902e');a.r(0,15,16,1,'#b8902e');for(let i=3;i<16;i+=5)a.r(i,7,2,2,'#8a2a3e');}),
+ mud:tex(19,a=>{a.speck('#3a3a2c',22);for(let i=0;i<8;i++)a.r(Math.floor(a.R()*15),Math.floor(a.R()*15),2,1,'#2a2a20');for(let i=0;i<4;i++)a.r(Math.floor(a.R()*15),Math.floor(a.R()*15),1,1,'#4f5a3a');}),
+ water:tex(20,a=>{a.speck('#14302f',10);for(let i=0;i<5;i++)a.r(Math.floor(a.R()*11),Math.floor(a.R()*15),4,1,'#2a5a52');a.r(3,9,2,1,'#3f7a6c');}),
+ lily:tex(21,a=>{a.speck('#2f6a3a',18);a.r(7,0,2,8,'#14302f');a.r(3,3,2,1,'#4f9a56');a.r(10,11,2,1,'#4f9a56');}),
+ reed:tex(22,a=>{a.speck('#5a6332',20);}),
+ wisp:tex(23,a=>{a.r(0,0,16,16,'#5fe08a');a.r(3,3,10,10,'#d6ffd8');a.r(6,6,4,4,'#ffffff');}),
+ shroom:tex(24,a=>{a.r(0,0,16,16,'#a66bff');a.r(2,2,3,3,'#f0dcff');a.r(9,5,3,2,'#f0dcff');a.r(5,10,2,2,'#f0dcff');}),
  banner:tex(18,a=>{a.speck('#5b2fa0',8);a.r(5,4,6,6,'#5fd98a');a.r(7,6,2,2,'#1c1528');a.r(0,0,16,1,'#b8902e');})
 };
 const L=t=>new THREE.MeshLambertMaterial({map:t}),Bm=t=>new THREE.MeshBasicMaterial({map:t});
 const MAT={stone:L(TEX.stone),darkstone:L(TEX.darkstone),cobble:L(TEX.cobble),dirt:L(TEX.dirt),planks:L(TEX.planks),wall:L(TEX.wall),roof:L(TEX.roof),trunk:L(TEX.trunk),
-  grave:L(TEX.grave),iron:L(TEX.iron),books:L(TEX.books),carpet:L(TEX.carpet),banner:L(TEX.banner),lantern:Bm(TEX.lantern),window:Bm(TEX.window),pumpkin:Bm(TEX.pumpkin),
+  grave:L(TEX.grave),iron:L(TEX.iron),mud:L(TEX.mud),water:L(TEX.water),lily:L(TEX.lily),reed:L(TEX.reed),wisp:Bm(TEX.wisp),shroom:Bm(TEX.shroom),books:L(TEX.books),carpet:L(TEX.carpet),banner:L(TEX.banner),lantern:Bm(TEX.lantern),window:Bm(TEX.window),pumpkin:Bm(TEX.pumpkin),
   grass:[L(TEX.grassSide),L(TEX.grassSide),L(TEX.grassTop),L(TEX.dirt),L(TEX.grassSide),L(TEX.grassSide)]};
 const BOX=new THREE.BoxGeometry(1,1,1);
 
@@ -263,7 +270,7 @@ function tree(w,x,z,R){
 function lamp(w,x,z){put(w,x,1,z,'iron',[.14,1,.14]);put(w,x,2,z,'iron',[.14,1,.14]);put(w,x,3,z,'lantern',[.42,.42,.42],[0,-.29,0],true);}
 function torch(w,x,z,ox,oz){put(w,x,3,z,'trunk',[.1,.4,.1],[ox,-.45,oz],true);put(w,x,3,z,'lantern',[.2,.22,.2],[ox,-.15,oz],true);}
 function setFloor(w,x0,z0,x1,z1,t){for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)w.floor[z*N+x]=t;}
-function finish(w,def){for(let z=0;z<N;z++)for(let x=0;x<N;x++)put(w,x,0,z,w.floor[z*N+x]||def);return w;}
+function finish(w,def){for(let z=0;z<N;z++)for(let x=0;x<N;x++){const t=w.floor[z*N+x]||def;put(w,x,0,z,t,null,t==='water'?[0,-.2,0]:null);}return w;}
 
 function genGraveyard(R){
   const w=newWorld();w.fog=[0x191624,4,24];w.spawn={x:17.5,z:28.5};
@@ -348,7 +355,37 @@ function genHouse(R){
   let n=0;while(n<9){const x=3+Math.floor(R()*30),z=3+Math.floor(R()*30);if((x>=X0-2&&x<=X1+2&&z>=Z0-2&&z<=Z1+2)||w.floor[z*N+x]||w.solid[z*N+x])continue;if(n<6)tree(w,x,z,R);else put(w,x,1,z,'grave',[.72,.95,.26],[0,-.03,0]);n++;}
   return finish(w,'grass');
 }
-const GEN={castle:genCastle,graveyard:genGraveyard,house:genHouse};
+function genSwamp(R){
+  const w=newWorld();w.fog=[0x0f1a18,4,24];w.spawn={x:18,z:29.5};
+  const wet=new Uint8Array(N*N),pools=[[6.5,10.5,2.6]];for(let k=0;k<11;k++)pools.push([4+R()*28,4+R()*28,1.8+R()*2.6]);
+  for(const[cx,cz,r]of pools)for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++)if(Math.hypot(x+.5-cx,(z+.5-cz)*1.15)<r+R()*.6)wet[z*N+x]=1;
+  const dry=(x,z)=>(x>=23&&x<=31&&z>=4&&z<=13)||Math.hypot(x-8,z-26)<5||Math.hypot(x-18,z-29.5)<3.2;
+  for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++){const i=z*N+x;if(!wet[i]||dry(x,z))continue;const walk=x===17||x===18||z===17||z===18;w.floor[i]=walk?'planks':'water';if(!walk)w.solid[i]=1;}
+  // a wall of dead trunks round the edge
+  for(let i=1;i<=N-2;i++)for(const[x,z]of[[i,1],[i,N-2],[1,i],[N-2,i]]){const h=3+Math.floor(R()*3);for(let y=1;y<=h;y++)put(w,x,y,z,'trunk',[.62,1,.62]);if(R()<.4)put(w,x,h,z,'trunk',[x===1||x===N-2?1.3:.18,.18,z===1||z===N-2?1.3:.18],[x===1?.7:x===N-2?-.7:0,.1,z===1?.7:z===N-2?-.7:0],true);}
+  // the witch's hut
+  setFloor(w,24,5,30,11,'planks');
+  for(let x=24;x<=30;x++)for(let z=5;z<=11;z++){if(x>24&&x<30&&z>5&&z<11)continue;if(z===11&&(x===26||x===27)){put(w,x,3,z,'planks');continue;}
+    put(w,x,1,z,'planks');put(w,x,2,z,(x+z)%3===0&&!(x===24&&z===5)&&!(x===30&&z===11)?'window':'planks');put(w,x,3,z,'planks');}
+  for(const z of[5,8,11])for(let x=24;x<=30;x++)put(w,x,4,z,'trunk',[1,.22,.22],[0,-.3,0],true);
+  put(w,27,1,8,'darkstone',[.9,.75,.9],[0,-.12,0]);put(w,27,1,8,'wisp',[.66,.1,.66],[0,.27,0],true);
+  put(w,25,1,6,'books');put(w,25,2,6,'books');put(w,26,1,6,'books');put(w,29,1,6,'planks',[.9,.9,.9],[0,-.05,0]);put(w,29,1,9,'planks',[1,.5,1],[0,-.25,0]);put(w,29,1,9,'pumpkin',[.3,.3,.3],[0,.4,0],true);
+  put(w,25,1,12,'pumpkin',[.5,.5,.5],[0,-.25,0]);put(w,28,3,12,'wisp',[.3,.3,.3],[0,-.3,-.3],true);
+  // standing stones
+  for(let k=0;k<8;k++){const a=k/8*6.283,x=Math.round(8+Math.cos(a)*3.2),z=Math.round(26+Math.sin(a)*3.2),h=2+(k%3===0?1:0);for(let y=1;y<=h;y++)put(w,x,y,z,'stone',[.62,1,.62]);if(k%2===0)put(w,x,h+1,z,'stone',[.9,.3,.9],[0,-.35,0],true);}
+  put(w,8,1,26,'darkstone',[1,.6,1],[0,-.2,0]);put(w,8,1,26,'shroom',[.3,.24,.3],[0,.22,0],true);
+  // a half-sunk boat
+  for(const x of[5,6,7])put(w,x,1,10,'planks',[1,.5,.9],[0,-.55,0],true);put(w,4,1,10,'planks',[.5,.5,.6],[.25,-.5,0],true);put(w,8,1,10,'planks',[.5,.5,.6],[-.25,-.5,0],true);put(w,6,1,10,'trunk',[.14,1.6,.14],[0,.1,0],true);
+  let n=0,g=0;while(n<18&&g++<900){const x=3+Math.floor(R()*30),z=3+Math.floor(R()*30),i=z*N+x;if(w.solid[i]||w.floor[i]||x===17||x===18||z===17||z===18||Math.hypot(x-18,z-29.5)<3||w.solid[i+1]||w.solid[i-1])continue;tree(w,x,z,R);n++;}
+  for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++){const i=z*N+x,wat=w.floor[i]==='water';
+    if(wat&&R()<.14)put(w,x,1,z,'lily',[.5+R()*.2,.04,.5+R()*.2],[(R()-.5)*.3,-.68,(R()-.5)*.3],true);
+    if(!wat&&!w.solid[i]&&!w.floor[i]){
+      if((w.floor[i+1]==='water'||w.floor[i-1]==='water'||w.floor[i+N]==='water'||w.floor[i-N]==='water')&&R()<.4)for(let k=0;k<3;k++){const h=.7+R()*.8;put(w,x,1,z,'reed',[.07,h,.07],[(R()-.5)*.7,h/2-.5,(R()-.5)*.7],true);}
+      else if(R()<.035)put(w,x,1,z,'shroom',[.16,.2,.16],[(R()-.5)*.6,-.4,(R()-.5)*.6],true);}}
+  for(let k=0;k<14;k++)put(w,3+Math.floor(R()*30),2,3+Math.floor(R()*30),'wisp',[.22,.22,.22],[R()-.5,R()*.9-.4,R()-.5],true);
+  return finish(w,'mud');
+}
+const GEN={castle:genCastle,graveyard:genGraveyard,house:genHouse,swamp:genSwamp};
 
 /* ---------- three.js scene ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
