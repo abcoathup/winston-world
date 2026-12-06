@@ -869,7 +869,7 @@ function update(dt){
     const hitP=Math.hypot(d.x-P.x,d.z-P.z)<(d.fire?.7:.5);if(hitP)hurt(d.x-d.vx,d.z-d.vz);
     if(hitP||d.life<=0||(w.top[Math.floor(d.z)*N+Math.floor(d.x)]>=2&&w.solid[Math.floor(d.z)*N+Math.floor(d.x)])){scene.remove(d.m);G.darts.splice(i,1);}}
   // key, skulls and hearts
-  for(let i=G.items.length-1;i>=0;i--){const it=G.items[i];it.g.rotation.y+=dt*2;it.g.position.y=.65+Math.sin(time*2.5+i)*.1;
+  for(let i=G.items.length-1;i>=0;i--){const it=G.items[i];it.g.rotation.y+=dt*2;it.g.position.y=.65+Math.sin(time*2.5+i)*.1;if(it.kind==='heart')it.g.visible=G.hearts<3;
     if(Math.hypot(it.x-P.x,it.z-P.z)>.85||(it.kind==='heart'&&G.hearts>=3))continue;
     if(it.kind==='key'){G.hasKey=true;toast('A key');tune([784,1047,1319],90,.2);}
     else if(it.kind==='skull'){const a=save.skulls[G.lv.id]||(save.skulls[G.lv.id]=[0,0,0]);a[it.idx]=1;store();const n=skullCount();toast(n===12?'All 12 skulls · gold bubbles unlocked':'Gold skull · '+(save.skulls[G.lv.id]||[]).filter(Boolean).length+'/3 here');tune([523,784,1047,1568],80,.25);}
