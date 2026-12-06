@@ -547,7 +547,7 @@ const hero=new THREE.Group();const limbs={};
 
 /* ---------- game state ---------- */
 let state='title',G=null,time=0,firstPerson=false,hintT=6,camDist=3,heroHid=false;
-const P={x:0,z:0,yaw:0,pitch:.22,yawT:0,pitchT:.22,flip:0,rev:1,face:0,walk:0,inv:0,cool:0,kx:0,kz:0};
+const P={x:0,z:0,yaw:0,pitch:.22,yawT:0,pitchT:.22,flip:0,rev:0,face:0,walk:0,inv:0,cool:0,kx:0,kz:0};
 const inp={mx:0,mz:0,fire:false};
 const keys={};
 const bubbleGeo=new THREE.IcosahedronGeometry(1,1);
@@ -583,7 +583,7 @@ function startLevel(li){
     g.position.set(x,c.y,z);scene.add(g);G.cr.push(c);});
   const fg=fairyModel();fg.visible=false;scene.add(fg);
   G.fairy={g:fg,x:0,z:0,on:false,stun:0,t:0};
-  P.x=w.spawn.x;P.z=w.spawn.z;P.yaw=P.yawT=0;P.flip=0;P.rev=1;P.face=0;P.pitch=P.pitchT=.22;P.inv=2;P.blink=0;P.kx=P.kz=0;P.cool=0;camDist=3;
+  P.x=w.spawn.x;P.z=w.spawn.z;P.yaw=P.yawT=0;P.flip=0;P.rev=0;P.face=0;P.pitch=P.pitchT=.22;P.inv=2;P.blink=0;P.kx=P.kz=0;P.cool=0;camDist=3;
   state='play';for(const id of['title','msg','book'])$(id).classList.remove('on');
   for(const id of['hud','seek'])$(id).style.display='flex';$('fire').style.display='block';$('cross').style.display='block';
   if(hintT>0)$('hint').style.display='block';
@@ -616,16 +616,19 @@ function update(dt){
   {const k=Math.min(1,dt*22);P.yaw+=(P.yawT-P.yaw)*k;P.pitch+=(P.pitchT-P.pitch)*k;}
   let m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m;m=1;}
   // pulling back turns Winston and the camera around, so he never walks blind; he keeps heading the same way
-  if(m<.15)P.rev=1;
-  let ex=mx*P.rev,ez=mz*P.rev;
-  if(ez<-.55&&Math.abs(ex)<-ez&&P.flip<.3){P.flip+=Math.PI;P.rev=-P.rev;ex=-ex;ez=-ez;}
-  if(P.flip>0){const st=Math.min(P.flip,dt*6.5);P.yawT+=st;P.flip-=st;}
+  // Winston turns to run that way and the camera swings gently round behind him. Holding back, or then pushing forward, both carry on ahead.
+  if(m<.15||mz>.15)P.rev=0;
+  let ex=mx,ez=mz;
+  if(!P.rev&&mz<-.55&&Math.abs(mx)<-mz&&P.flip<.05){P.flip=Math.PI;P.rev=1;}
+  if(P.rev)ez=Math.abs(mz);
+  if(P.flip>0){const st=Math.min(P.flip,dt*(.9+2.6*Math.sin(Math.PI*(1-P.flip/Math.PI))));P.yawT+=st;P.flip-=st;}
   const my=P.yawT+P.flip,mfx=-Math.sin(my),mfz=-Math.cos(my),mrx=Math.cos(my),mrz=-Math.sin(my);
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   let vx=(mfx*ez+mrx*ex)*4.2+P.kx,vz=(mfz*ez+mrz*ex)*4.2+P.kz;P.kx*=Math.max(0,1-6*dt);P.kz*=Math.max(0,1-6*dt);
   const nx=P.x+vx*dt,nz=P.z+vz*dt;if(!blocked(nx,P.z,.3))P.x=nx;if(!blocked(P.x,nz,.3))P.z=nz;
   if(m>.15){P.walk+=dt*10*m;hintT-=dt;if(hintT<=0)$('hint').style.display='none';}else P.walk=0;
-  P.face=P.yaw;
+  {const firing=inp.fire||keys[' ']||P.cool>-.25,tf=firing?P.yaw:m>.15?Math.atan2(-(mfx*ez+mrx*ex),-(mfz*ez+mrz*ex)):null;
+    if(tf!==null){let d=tf-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.face+=d*Math.min(1,dt*(firing?16:8));}}
   if(P.inv>0)P.inv-=dt;P.cool-=dt;
   // camera direction
   const cp=Math.cos(P.pitch),sp=Math.sin(P.pitch),cdx=fx*cp,cdy=-sp,cdz=fz*cp;
