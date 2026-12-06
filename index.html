@@ -54,6 +54,15 @@ button.pill:active{background:var(--purple)}
 #toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;
   color:var(--bone);font:400 28px var(--title);letter-spacing:1px;text-shadow:0 0 14px #000,0 2px 4px #000,0 0 24px rgba(122,63,208,.9);pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#fear,#fglow{position:fixed;inset:0;pointer-events:none;opacity:0}
+#fear{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 34%,rgba(130,0,22,.5) 74%,rgba(45,0,8,.95) 100%)}
+#fglow{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(255,79,168,.38) 100%)}
+#fseek{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 124px);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;pointer-events:none;
+  font:400 15px var(--title);letter-spacing:.5px;color:#ffc0de;text-shadow:0 0 6px #000,0 2px 3px #000}
+#farrow{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:20px solid #ff4fa8;filter:drop-shadow(0 0 4px #000);margin-bottom:4px}
+#tip{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);width:min(88vw,430px);display:none;pointer-events:none;text-align:center;
+  background:rgba(13,10,20,.88);border:2px solid #ff4fa8;padding:10px 14px;font:400 16px/1.4 var(--body);color:var(--bone)}
+#tip b{display:block;font:400 22px var(--title);letter-spacing:.5px;color:#ff8cc6;margin-bottom:2px}
 #flash{position:fixed;inset:0;background:var(--blood);opacity:0;pointer-events:none;transition:opacity .4s}
 .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,5,14,.82);
   padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px)}
@@ -86,7 +95,7 @@ button.pill:active{background:var(--purple)}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="flash"></div>
+<div id="fear"></div><div id="fglow"></div><div id="flash"></div>
 <div id="hud">
   <div class="pill" id="hearts" aria-label="Hearts"></div>
   <div id="hudr">
@@ -96,6 +105,8 @@ button.pill:active{background:var(--purple)}
   </div>
 </div>
 <div id="seek"><div id="arrow"></div><span id="dist"></span></div>
+<div id="fseek"><div id="farrow"></div><span id="fdist"></span></div>
+<div id="tip"><b>The pink fairy</b>She steals a heart if she touches you. Hit her with a bubble to stun her, then get away.</div>
 <div id="cross"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="hint">Left thumb walks · right thumb looks</div>
@@ -105,7 +116,7 @@ button.pill:active{background:var(--purple)}
 <div class="overlay on" id="title">
   <div class="card">
     <h1>Winston World</h1>
-    <p>Walk the haunted grounds and trap dangerous creatures with the bubble gun, then walk into the bubble to collect them. Mind the pink fairy.</p>
+    <p>Walk the haunted grounds and trap dangerous creatures with the bubble gun, then walk into the bubble to collect them. The pink fairy hunts Winston and steals a heart if she touches him; a bubble stuns her.</p>
     <div id="levels"></div>
     <button class="big alt" id="bookbtn">Bestiary <span id="bcount"></span></button>
     <button class="big alt" id="snd">Sound on</button>
@@ -536,7 +547,7 @@ const hero=new THREE.Group();const limbs={};
 
 /* ---------- game state ---------- */
 let state='title',G=null,time=0,firstPerson=false,hintT=6,camDist=3,heroHid=false;
-const P={x:0,z:0,yaw:0,pitch:.22,face:0,walk:0,inv:0,cool:0,kx:0,kz:0};
+const P={x:0,z:0,yaw:0,pitch:.22,yawT:0,pitchT:.22,face:0,walk:0,inv:0,cool:0,kx:0,kz:0};
 const inp={mx:0,mz:0,fire:false};
 const keys={};
 const bubbleGeo=new THREE.IcosahedronGeometry(1,1);
@@ -557,7 +568,7 @@ function startLevel(li){
   scene.add(group);scene.fog=new THREE.Fog(w.fog[0],w.fog[1],w.fog[2]);scene.background=new THREE.Color(w.fog[0]);
   // cells Winston can reach
   const reach=[],seen=new Uint8Array(N*N),st=[[Math.floor(w.spawn.x),Math.floor(w.spawn.z)]];seen[st[0][1]*N+st[0][0]]=1;
-  G={li,lv,w,group,cr:[],bubs:[],hearts:3,got:0,fairy:null,el:0};
+  G={li,lv,w,group,cr:[],bubs:[],hearts:3,got:0,fairy:null,el:0,fear:0,hb:0,pulse:0};
   while(st.length){const[x,z]=st.pop();reach.push([x,z]);for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,i=nz*N+nx;if(nx<1||nz<1||nx>=N-1||nz>=N-1||seen[i]||w.solid[i])continue;seen[i]=1;st.push([nx,nz]);}}
   G.reach=reach;
   const pick=lv.ids.map(id=>[id,(save.caught[id]?1:0)+Math.random()*.9]).sort((a,b)=>a[1]-b[1]).slice(0,4).map(q=>q[0]);
@@ -572,7 +583,7 @@ function startLevel(li){
     g.position.set(x,c.y,z);scene.add(g);G.cr.push(c);});
   const fg=fairyModel();fg.visible=false;scene.add(fg);
   G.fairy={g:fg,x:0,z:0,on:false,stun:0,t:0};
-  P.x=w.spawn.x;P.z=w.spawn.z;P.yaw=0;P.face=0;P.pitch=.22;P.inv=2;P.blink=0;P.kx=P.kz=0;P.cool=0;camDist=3;
+  P.x=w.spawn.x;P.z=w.spawn.z;P.yaw=P.yawT=0;P.face=0;P.pitch=P.pitchT=.22;P.inv=2;P.blink=0;P.kx=P.kz=0;P.cool=0;camDist=3;
   state='play';for(const id of['title','msg','book'])$(id).classList.remove('on');
   for(const id of['hud','seek'])$(id).style.display='flex';$('fire').style.display='block';$('cross').style.display='block';
   if(hintT>0)$('hint').style.display='block';
@@ -585,7 +596,7 @@ function hurt(fx,fz){
   if(G.hearts<=0)endLevel(false);
 }
 function endLevel(win){
-  state=win?'clear':'fail';inp.fire=false;$('fire').style.display='none';$('cross').style.display='none';$('seek').style.display='none';$('hint').style.display='none';$('joy').style.display='none';
+  state=win?'clear':'fail';inp.fire=false;for(const id of['fear','fglow'])$(id).style.opacity=0;for(const id of['fseek','tip'])$(id).style.display='none';carry.color.setRGB(1,.79,.54);carry.intensity=.9;$('fire').style.display='none';$('cross').style.display='none';$('seek').style.display='none';$('hint').style.display='none';$('joy').style.display='none';
   const li=G.li;
   if(win){save.done[G.lv.id]=1;store();tune([262,330,392,523,659],140,.35);const all=LEVELS.every(l=>save.done[l.id]);
     $('mtitle').textContent=all&&kinds()===CREATURES.length?'All 22 caught':'Level clear';
@@ -601,20 +612,20 @@ function update(dt){
   // look + move
   let mx=inp.mx,mz=inp.mz;
   if(keys.a||keys.ArrowLeft)mx-=1;if(keys.d||keys.ArrowRight)mx+=1;if(keys.w||keys.ArrowUp)mz+=1;if(keys.s||keys.ArrowDown)mz-=1;
-  if(keys.q)P.yaw+=dt*2;if(keys.e)P.yaw-=dt*2;
+  if(keys.q)P.yawT+=dt*2;if(keys.e)P.yawT-=dt*2;
+  {const k=Math.min(1,dt*22);P.yaw+=(P.yawT-P.yaw)*k;P.pitch+=(P.pitchT-P.pitch)*k;}
   let m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m;m=1;}
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   let vx=(fx*mz+rx*mx)*4.2+P.kx,vz=(fz*mz+rz*mx)*4.2+P.kz;P.kx*=Math.max(0,1-6*dt);P.kz*=Math.max(0,1-6*dt);
   const nx=P.x+vx*dt,nz=P.z+vz*dt;if(!blocked(nx,P.z,.3))P.x=nx;if(!blocked(P.x,nz,.3))P.z=nz;
-  if(m>.15){P.walk+=dt*10*m;hintT-=dt;if(hintT<=0)$('hint').style.display='none';
-    if(!inp.fire){const tf=Math.atan2(-(fx*mz+rx*mx),-(fz*mz+rz*mx));let d=tf-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.face+=d*Math.min(1,dt*12);}}
-  else P.walk=0;
+  if(m>.15){P.walk+=dt*10*m;hintT-=dt;if(hintT<=0)$('hint').style.display='none';}else P.walk=0;
+  P.face=P.yaw;
   if(P.inv>0)P.inv-=dt;P.cool-=dt;
   // camera direction
   const cp=Math.cos(P.pitch),sp=Math.sin(P.pitch),cdx=fx*cp,cdy=-sp,cdz=fz*cp;
   // fire
   if((inp.fire||keys[' '])&&P.cool<=0){
-    P.cool=.3;let d=P.face-P.yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.face-=d;
+    P.cool=.3;
     const sx=P.x+fx*.5+rx*.25,sy=1.15,sz=P.z+fz*.5+rz*.25;let ax=fx,ay=firstPerson?cdy:0,az=fz,best=.9;
     if(firstPerson){ax=cdx;az=cdz;}
     for(const c of G.cr){if(c.st!=='free')continue;const tx=c.x-sx,ty=c.y+c.cy-sy,tz=c.z-sz,dist=Math.hypot(tx,ty,tz);if(dist>15||dist<.3)continue;
@@ -627,7 +638,7 @@ function update(dt){
     const tx=Math.floor(b.x),tz=Math.floor(b.z);let pop=b.life<=0||b.y<.1||tx<0||tz<0||tx>=N||tz>=N||(b.y<w.top[tz*N+tx]&&w.top[tz*N+tx]>0&&(w.solid[tz*N+tx]||b.y>2));
     if(!pop)for(const c of G.cr){if(c.st!=='free')continue;if(Math.hypot(b.x-c.x,b.z-c.z)<c.r+.35&&b.y>c.y+c.y0-.3&&b.y<c.y+c.y1+.3){pop=true;c.hp--;c.flash=.25;c.stun=.7;
         c.st='bub';c.bt=0;c.vx=c.vz=0;c.by=c.y;c.bub=makeBubble(c.R);scene.add(c.bub);beep(520,.25,'triangle',.09,360);break;}}
-    const f=G.fairy;if(!pop&&f.on&&f.stun<=0&&Math.hypot(b.x-f.x,b.z-f.z)<.7&&Math.abs(b.y-1.5)<.8){pop=true;f.stun=4;beep(1100,.35,'triangle',.07,-700);}
+    const f=G.fairy;if(!pop&&f.on&&f.stun<=0&&Math.hypot(b.x-f.x,b.z-f.z)<.7&&Math.abs(b.y-1.5)<.8){pop=true;f.stun=5;toast('Fairy stunned');beep(1100,.35,'triangle',.07,-700);}
     if(pop){scene.remove(b.m);G.bubs.splice(i,1);}else{b.m.position.set(b.x,b.y,b.z);b.m.rotation.y+=dt*3;}}
   // creatures
   for(const c of G.cr){if(c.st==='gone')continue;c.ph+=dt;
@@ -639,22 +650,24 @@ function update(dt){
       continue;}
     const dx=P.x-c.x,dz=P.z-c.z,dist=Math.hypot(dx,dz)||1,sp0=.9+c.def.d*.22;
     if(c.stun>0){c.stun-=dt;c.vx=c.vz=0;}
-    else if(c.def.d>=3&&dist<6+c.def.d*.6){c.vx=dx/dist*sp0*1.5;c.vz=dz/dist*sp0*1.5;}
-    else{c.tm-=dt;if(c.tm<=0){c.tm=1+Math.random()*2.5;if(Math.random()<.25)c.vx=c.vz=0;else{const a=Math.random()*6.283;c.vx=Math.cos(a)*sp0;c.vz=Math.sin(a)*sp0;}}}
+    else if((c.def.d>=3&&dist<6+c.def.d*.6)||dist<3.4){const q=c.def.d>=3?1.5:1.05;c.vx=dx/dist*sp0*q;c.vz=dz/dist*sp0*q;
+      if(!c.hunt){c.hunt=true;if(time-(c.gt||-9)>5){c.gt=time;beep(150-c.def.d*10,.7,'sawtooth',.06+c.def.d*.012,-60);}}}
+    else{c.hunt=false;c.tm-=dt;if(c.tm<=0){c.tm=1+Math.random()*2.5;if(Math.random()<.25)c.vx=c.vz=0;else{const a=Math.random()*6.283;c.vx=Math.cos(a)*sp0;c.vz=Math.sin(a)*sp0;}}}
     const br=Math.min(.42,c.r),cx=c.x+c.vx*dt,cz=c.z+c.vz*dt;if(!blocked(cx,c.z,br))c.x=cx;else c.tm=Math.min(c.tm,.2);if(!blocked(c.x,cz,br))c.z=cz;else c.tm=Math.min(c.tm,.2);
     const mv=Math.hypot(c.vx,c.vz)>.05?1:0;
     if(mv){let d=Math.atan2(-c.vx,-c.vz)-c.yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;c.yaw+=d*Math.min(1,dt*7);}
-    if(c.flash>0)c.flash-=dt;c.g.scale.setScalar(c.sc*(1+Math.max(0,c.flash)*.5));
+    if(c.flash>0)c.flash-=dt;c.g.scale.setScalar(c.sc*(1+Math.max(0,c.flash)*.5+(c.hunt?Math.max(0,Math.min(.14,(4-dist)*.05)):0)));
     const lift=c.g.userData.hop&&mv?Math.abs(Math.sin(c.ph*7))*.3:c.fly?Math.sin(c.ph*2.5)*.12:0;
-    c.g.position.set(c.x,c.y+lift,c.z);c.g.rotation.y=c.yaw;anim(c.g,mv,c.ph);
+    c.g.position.set(c.x,c.y+lift,c.z);c.g.rotation.y=c.yaw;anim(c.g,mv,c.ph*(c.hunt?1.6:1));
     if(dist<.42+c.r)hurt(c.x,c.z);
   }
   // the pink fairy
   const f=G.fairy;f.t+=dt;
-  if(!f.on&&G.el>14){f.on=true;const a=Math.random()*6.283;f.x=P.x+Math.cos(a)*16;f.z=P.z+Math.sin(a)*16;f.g.visible=true;toast('The pink fairy is near');beep(1300,.6,'sine',.06,-700);}
+  if(!f.on&&G.el>14){f.on=true;const a=Math.random()*6.283;f.x=P.x+Math.cos(a)*16;f.z=P.z+Math.sin(a)*16;f.g.visible=true;beep(1300,.6,'sine',.06,-700);
+    if((save.tips||0)<4){save.tips=(save.tips||0)+1;store();$('tip').style.display='block';setTimeout(()=>{$('tip').style.display='none';},6500);}else toast('The pink fairy is hunting you');}
   if(f.on){const dx=P.x-f.x,dz=P.z-f.z,dist=Math.hypot(dx,dz)||1;
     if(f.stun>0){f.stun-=dt;f.g.rotation.y+=dt*9;}
-    else{f.g.rotation.y=Math.atan2(-dx,-dz);f.x+=dx/dist*1.7*dt;f.z+=dz/dist*1.7*dt;if(dist<.6){hurt(f.x,f.z);const a=Math.random()*6.283;f.x=P.x+Math.cos(a)*15;f.z=P.z+Math.sin(a)*15;}}
+    else{f.g.rotation.y=Math.atan2(-dx,-dz);f.x+=dx/dist*1.7*dt;f.z+=dz/dist*1.7*dt;if(dist<.6){if(P.inv<=0)toast('The fairy stole a heart');hurt(f.x,f.z);const a=Math.random()*6.283;f.x=P.x+Math.cos(a)*15;f.z=P.z+Math.sin(a)*15;}}
     f.g.position.set(f.x,1.6+Math.sin(f.t*3)*.2,f.z);anim(f.g,1,f.t);}
   // Winston's model
   hero.position.set(P.x,0,P.z);hero.rotation.y=P.face;
@@ -669,7 +682,7 @@ function update(dt){
       if(hit(px,py,pz)||hit(px+.25,py,pz)||hit(px-.25,py,pz)||hit(px,py,pz+.25)||hit(px,py,pz-.25)){want=Math.max(0,t-.35);break;}}
     // squeezed against a wall: slide into Winston's eyes instead of hovering inside his head
     heroHid=heroHid?want<2.5:want<1.9;const goal=heroHid?0:want;
-    camDist=goal<camDist?Math.max(goal,camDist-dt*16):camDist+(goal-camDist)*Math.min(1,dt*4);camDist=Math.min(camDist,want);
+    camDist=goal<camDist?Math.max(goal,camDist-dt*(heroHid?16:30)):camDist+(goal-camDist)*Math.min(1,dt*3.5);
     const k=Math.min(1,camDist/2),tx=P.x+rx*.6*k,ty=1.62+.33*k,tz=P.z+rz*.6*k;
     if(heroHid||camDist<1.9)hero.visible=false;
     camera.position.set(tx-cdx*camDist,Math.max(.35,ty-cdy*camDist),tz-cdz*camDist);camera.lookAt(tx+cdx*6,ty+cdy*6,tz+cdz*6);}
@@ -679,6 +692,16 @@ function update(dt){
   if(near)nd=Math.hypot(near.x-P.x,near.z-P.z);
   if(near){const vx2=near.x-P.x,vz2=near.z-P.z,ang=Math.atan2(vx2*rx+vz2*rz,vx2*fx+vz2*fz);$('arrow').style.transform='rotate('+ang+'rad)';$('arrow').style.borderBottomColor=near.st==='bub'?'#bfffd8':'#5fd98a';$('dist').textContent=Math.round(nd)+' m';$('seek').style.visibility='visible';}
   else $('seek').style.visibility='hidden';
+  // fear: the closer and nastier the nearest loose creature, the darker and redder it gets
+  let dg=0;for(const c of G.cr){if(c.st!=='free')continue;const d=Math.hypot(c.x-P.x,c.z-P.z)-c.r,v=Math.max(0,Math.min(1,1-(d-.6)/6.5))*(.5+c.def.d*.1);if(v>dg)dg=v;}
+  G.fear+=(dg-G.fear)*Math.min(1,dt*4);const fr=G.fear;G.pulse=Math.max(0,G.pulse-dt*3);
+  G.hb-=dt;if(fr>.14&&G.hb<=0){G.hb=1.1-.72*fr;G.pulse=1;beep(120,.11,'triangle',.1+fr*.12);setTimeout(()=>beep(95,.13,'triangle',.08+fr*.1),140);}
+  $('fear').style.opacity=Math.min(1,fr*(.75+.45*G.pulse));
+  scene.fog.near=w.fog[1]-fr*2.5;scene.fog.far=w.fog[2]-fr*10;carry.color.setRGB(1,.79-.4*fr,.54-.36*fr);carry.intensity=.9+.35*G.pulse*fr;
+  if(fr>.5){const a=(fr-.5)*.09;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;}
+  if(f.on){const vx3=f.x-P.x,vz3=f.z-P.z,fd=Math.hypot(vx3,vz3);$('fseek').style.display='flex';$('farrow').style.transform='rotate('+Math.atan2(vx3*rx+vz3*rz,vx3*fx+vz3*fz)+'rad)';
+    $('fdist').textContent=f.stun>0?'Fairy stunned':'Fairy '+Math.round(fd)+' m';$('fglow').style.opacity=f.stun>0?0:Math.max(0,Math.min(1,1-(fd-1)/5))*(.7+.3*Math.sin(time*9));}
+  else{$('fseek').style.display='none';$('fglow').style.opacity=0;}
 }
 
 /* ---------- UI ---------- */
@@ -688,7 +711,7 @@ const HEART='<svg viewBox="0 0 24 22" width="19" height="17"><path d="M12 21C5 1
 function hud(){if(!G)return;let h='';for(let i=0;i<3;i++)h+=HEART.replace('F',i<G.hearts?'#c2203f':'#0d0a14').replace('S',i<G.hearts?'#ff6b84':'#3a2960');
   $('hearts').innerHTML=h;$('count').textContent=G.got+'/'+G.cr.length;}
 function showTitle(){
-  clearLevel();state='title';for(const id of['hud','seek','fire','cross','hint','joy'])$(id).style.display='none';$('msg').classList.remove('on');
+  clearLevel();state='title';for(const id of['hud','seek','fire','cross','hint','joy','fseek','tip'])$(id).style.display='none';for(const id of['fear','fglow'])$(id).style.opacity=0;carry.color.setRGB(1,.79,.54);carry.intensity=.9;$('msg').classList.remove('on');
   const box=$('levels');box.textContent='';
   LEVELS.forEach((l,i)=>{const b=document.createElement('button'),n=l.ids.filter(id=>save.caught[id]).length;
     const t=document.createElement('b');t.textContent=l.name;const s=document.createElement('span');s.textContent=n+'/'+l.ids.length+(save.done[l.id]?' · cleared':'');b.append(t,s);b.onclick=()=>startLevel(i);box.append(b);});
@@ -712,11 +735,11 @@ $('reset').onclick=()=>{if(!resetArmed){resetArmed=true;$('reset').textContent='
 $('snd').onclick=()=>{save.muted=!save.muted;store();showTitle();if(!save.muted)beep(523,.15);};
 $('mback').onclick=showTitle;
 $('quit').onclick=()=>{if(state==='play')showTitle();};
-$('view').onclick=()=>{firstPerson=!firstPerson;P.pitch=firstPerson?0:.22;toast(firstPerson?'First person':'Third person');};
+$('view').onclick=()=>{firstPerson=!firstPerson;P.pitchT=firstPerson?0:.22;toast(firstPerson?'First person':'Third person');};
 
 // touch: left side walks, right side looks, the Bubble button fires and also looks
 let joyId=null,jox=0,joy0=0;const looks=new Map();
-function lookMove(e){const l=looks.get(e.pointerId);if(!l)return;P.yaw-=(e.clientX-l.x)*.0058;P.pitch=Math.max(-.7,Math.min(.9,P.pitch+(e.clientY-l.y)*.004));l.x=e.clientX;l.y=e.clientY;}
+function lookMove(e){const l=looks.get(e.pointerId);if(!l)return;P.yawT-=(e.clientX-l.x)*.0055;P.pitchT=Math.max(-.6,Math.min(.85,P.pitchT+(e.clientY-l.y)*.0036));l.x=e.clientX;l.y=e.clientY;}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(e.pointerType!=='mouse'&&e.clientX<window.innerWidth*.45&&joyId===null){joyId=e.pointerId;jox=e.clientX;joy0=e.clientY;const j=$('joy');j.style.left=jox+'px';j.style.top=joy0+'px';j.style.display='block';$('knob').style.transform='';}
   else looks.set(e.pointerId,{x:e.clientX,y:e.clientY});});
