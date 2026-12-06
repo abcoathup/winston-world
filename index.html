@@ -756,7 +756,7 @@ function startLevel(li){
     const fly=!!FLY[id],need=def.boss?5:1;g.rotation.order='YXZ';
     const c={def,g,sc:g.scale.x,x,z,y:fly?FLYH[id]:0,fly,vx:0,vz:0,tm:0,hp:need,need,stun:0,st:'free',bt:0,bub:null,ph:R()*6,flash:0,yaw:R()*6,cd:1+R()*2,t2:def.boss?4:R(),air:0,burst:0,cs:0,cw:0,od:1,om:1,lift:0,ly:0,rear:0,rr:0,puff:1,puffT:1,
       r:Math.max(.3,Math.max(size.x,size.z)*.36),y0:box.min.y,y1:box.max.y,cy:(box.min.y+box.max.y)/2,R:Math.max(size.x,size.y,size.z)*.64};
-    g.position.set(x,c.y,z);scene.add(g);G.cr.push(c);});
+    g.position.set(x,c.y,z);scene.add(g);G.cr.push(c);if(G.cr.length>1){c.st='wait';g.visible=false;}});
   // things to find: a key, gold skulls and spare hearts, always in the same places on each map
   {const R2=mul(777+li*31),far=(x,z)=>Math.hypot(x+.5-w.spawn.x,z+.5-w.spawn.z),taken=[];
     const add=(kind,x,z,idx)=>{const g=pickup(kind);g.position.set(x+.5,.6,z+.5);scene.add(g);G.items.push({kind,x:x+.5,z:z+.5,g,idx});taken.push([x,z]);};
@@ -842,12 +842,16 @@ function update(dt){
     const f=G.fairy;if(!pop&&f.on&&f.stun<=0&&Math.hypot(b.x-f.x,b.z-f.z)<.7&&Math.abs(b.y-1.5)<.8){pop=true;f.stun=5;toast('Fairy stunned');beep(1100,.35,'triangle',.07,-700);}
     if(pop){scene.remove(b.m);G.bubs.splice(i,1);}else{b.m.position.set(b.x,b.y,b.z);b.m.rotation.y+=dt*3;}}
   // creatures
-  for(const c of G.cr){if(c.st==='gone')continue;c.ph+=dt;
+  for(const c of G.cr){if(c.st==='gone'||c.st==='wait')continue;c.ph+=dt;
     if(c.st==='bub'){c.bt+=dt;
       const y=c.by+Math.min(.5,c.bt*1.2)+Math.sin(c.bt*2)*.06;c.g.position.set(c.x,y,c.z);c.bub.position.set(c.x,y+c.cy,c.z);c.bub.rotation.y+=dt*.8;
       if(c.bt>.25&&Math.hypot(c.x-P.x,c.z-P.z)<c.r+1.0){c.st='gone';scene.remove(c.g);scene.remove(c.bub);c.bub=null;G.got++;
         const first=!save.caught[c.def.id];save.caught[c.def.id]=(save.caught[c.def.id]||0)+1;store();hud();toast((first?'New: ':'')+c.def.name);tune(first?[523,659,784,1047]:[659,880],90,.2);
-        if(G.got===G.cr.length){endLevel(true);return;}}
+        if(G.got===G.cr.length){endLevel(true);return;}
+        // the next creature only turns up once this one is collected, somewhere away from Winston
+        const nx=G.cr.find(o=>o.st==='wait'),g0=G;if(nx)setTimeout(()=>{if(G!==g0||state!=='play')return;
+          if(Math.hypot(nx.x-P.x,nx.z-P.z)<10)for(let k=0;k<80;k++){const q=G.reach[Math.floor(Math.random()*G.reach.length)];if(Math.hypot(q[0]+.5-P.x,q[1]+.5-P.z)>10){nx.x=q[0]+.5;nx.z=q[1]+.5;break;}}
+          nx.st='free';nx.g.visible=true;nx.g.position.set(nx.x,nx.y,nx.z);toast('Another creature stirs');voice(nx.def.id);},1800);}
       continue;}
     const dx=P.x-c.x,dz=P.z-c.z,dist=Math.hypot(dx,dz)||1,sp0=.9+c.def.d*.22;c.lift=0;c.rear=0;c.hitWall=false;
     if(c.stun>0){c.stun-=dt;c.vx=c.vz=0;}else think(c,dt,dx/dist,dz/dist,dist,sp0,fx,fz);
@@ -879,7 +883,7 @@ function update(dt){
     if(T===0){tip('Walking','Drag the left side of the screen to walk.');G.tut=.5;G.tm=0;}
     else if(T===.5&&G.tm>3){tip('Looking','Drag the right side of the screen to look around.');G.tut=1.5;G.ty=P.yawT;}
     else if(T===1.5&&Math.abs(P.yawT-G.ty)>.7){tip('Bubble gun','Hold Bubble to fire. Hit a creature to trap it. The radar shows creatures as green dots.');G.tut=2.5;}
-    else if(T===2.5&&G.cr.some(c=>c.st!=='free')){tip('Collect','Walk into the bubble to collect the creature.');G.tut=3.5;}
+    else if(T===2.5&&G.cr.some(c=>c.st==='bub'||c.st==='gone')){tip('Collect','Walk into the bubble to collect the creature.');G.tut=3.5;}
     else if(T===3.5&&G.got>0){tip('Exploring','Each map hides three gold skulls, spare hearts, and a gold key that opens its locked room.',8000);G.tut=5;save.tut=1;store();}}
   // the pink fairy
   const f=G.fairy;f.t+=dt;
@@ -921,7 +925,7 @@ function update(dt){
         const dot=(x,z,col,r,ring)=>{const vx2=x-P.x,vz2=z-P.z;let lx=(vx2*rx+vz2*rz)*k,ly=-(vx2*fx+vz2*fz)*k;const d=Math.hypot(lx,ly);if(d>R-8){lx*=(R-8)/d;ly*=(R-8)/d;}
       g.beginPath();g.arc(cx+lx,cx+ly,r,0,7);if(ring){g.strokeStyle=col;g.lineWidth=3;g.stroke();}else{g.fillStyle=col;g.fill();}};
     for(const it of G.items)if(it.kind==='key')dot(it.x,it.z,'#ffcf3a',7);
-    for(const c of G.cr){if(c.st==='gone')continue;if(c.st==='bub')dot(c.x,c.z,'#bfffd8',7,true);else dot(c.x,c.z,'#5fd98a',c.def.boss?11:8);}
+    for(const c of G.cr){if(c.st==='gone'||c.st==='wait')continue;if(c.st==='bub')dot(c.x,c.z,'#bfffd8',7,true);else dot(c.x,c.z,'#5fd98a',c.def.boss?11:8);}
     if(f.on)dot(f.x,f.z,f.stun>0?'#8a76b0':'#ff4fa8',8);
     g.fillStyle='#e8e0d0';g.beginPath();g.moveTo(cx,cx-9);g.lineTo(cx+7,cx+7);g.lineTo(cx-7,cx+7);g.closePath();g.fill();}
 }
