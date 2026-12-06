@@ -887,7 +887,7 @@ function update(dt){
     else if(T===3.5&&G.got>0){tip('Exploring','Each map hides three gold skulls, spare hearts, and a gold key that opens its locked room.',8000);G.tut=5;save.tut=1;store();}}
   // the pink fairy
   const f=G.fairy;f.t+=dt;
-  if(!f.on&&G.got>=2&&!G.lv.boss){f.on=true;const a=Math.random()*6.283;f.x=P.x+Math.cos(a)*16;f.z=P.z+Math.sin(a)*16;f.g.visible=true;beep(1300,.6,'sine',.06,-700);
+  if(!f.on&&G.got>=3&&!G.lv.boss){f.on=true;const a=Math.random()*6.283;f.x=P.x+Math.cos(a)*16;f.z=P.z+Math.sin(a)*16;f.g.visible=true;beep(1300,.6,'sine',.06,-700);
     if((save.tips||0)<4){save.tips=(save.tips||0)+1;store();tip('The pink fairy','She steals a heart if she touches you. Hit her with a bubble to stun her, then get away. She is the pink dot on the radar.',7000,'#ff4fa8');}else toast('The pink fairy is hunting you');}
   if(f.on){const dx=P.x-f.x,dz=P.z-f.z,dist=Math.hypot(dx,dz)||1;
     if(f.stun>0){f.stun-=dt;f.g.rotation.y+=dt*9;}
