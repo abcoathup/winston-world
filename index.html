@@ -731,11 +731,11 @@ function think(c,dt,ux,uz,dist,sp0,fx,fz){
     if(id==='octo'&&dist<5.5&&c.cd<=0){c.cd=11;G.ink=1.7;toast('Inked');tone(190,70,.5,'sine',.08);}
     if(id==='jelly')c.lift=Math.sin(c.ph*.7)*.9;
   }else if(k==='boss'){                   // circles, breathes fire, and charges
-    alertC(c);const rage=1+(5-c.hp)*.18;
-    if(c.cs===1){c.vx=c.vz=0;c.rear=1;c.faceP=true;c.cw-=dt;c.cux=ux;c.cuz=uz;if(c.cw<=0){c.cs=2;c.cw=1.4;}return;}
-    if(c.cs===2){c.cw-=dt;c.vx=c.cux*7*rage;c.vz=c.cuz*7*rage;if(c.hitWall||c.cw<=0){c.cs=0;c.t2=5.5/rage;if(c.hitWall){G.shake=.4;noise(.35,220,.7,.16,'lowpass');}}return;}
+    alertC(c);const rage=1+(c.need-c.hp)*.14;
+    if(c.cs===1){c.vx=c.vz=0;c.rear=1;c.faceP=true;c.cw-=dt;c.cux=ux;c.cuz=uz;if(c.cw<=0){c.cs=2;c.cw=1.5;}return;}
+    if(c.cs===2){c.cw-=dt;c.vx=c.cux*7.5*rage;c.vz=c.cuz*7.5*rage;if(c.hitWall||c.cw<=0){c.cs=0;c.t2=4.2/rage;if(c.hitWall){G.shake=.4;noise(.35,220,.7,.16,'lowpass');}}return;}
     c.faceP=true;const rad=(dist-7)*.9;c.vx=-uz*c.od*1.8*rage+ux*rad;c.vz=ux*c.od*1.8*rage+uz*rad;
-    if(c.cd<=0){c.cd=2.6/rage;dart(c.x+ux*1.6,1.5,c.z+uz*1.6,ux,uz,7.5,'fire');}
+    if(c.cd<=0){c.cd=2.1/rage;for(const a of c.hp<=4?[-.32,0,.32]:[0]){const ca=Math.cos(a),sa=Math.sin(a),vx=ux*ca-uz*sa,vz=uz*ca+ux*sa;dart(c.x+vx*1.6,1.5,c.z+vz*1.6,vx,vz,8.5,'fire');}}
     if(c.t2<=0&&dist>4){c.cs=1;c.cw=1.1;voice('dragon');G.shake=.5;c.t2=99;}
     if(Math.random()<dt*.15)c.od=-c.od;
   }else{                                  // never gives up
@@ -765,7 +765,7 @@ function startLevel(li){
     let x,z;for(let k=0;k<200;k++){const c=reach[Math.floor(R()*reach.length)];x=c[0]+.5;z=c[1]+.5;
       if(Math.hypot(x-w.spawn.x,z-w.spawn.z)<8)continue;if(G.cr.some(o=>Math.hypot(o.x-x,o.z-z)<5))continue;
       if(lv.id==='house'&&k<120&&!(x>w.mx(8)&&x<w.mx(28)&&z>w.mz(7)&&z<w.mz(26)))continue;if(lv.id==='castle'&&k<120&&id==='trex'&&!(x>w.mx(17)&&x<w.mx(24)&&z>w.mz(10)&&z<w.mz(14)))continue;if(lv.boss){x=18;z=10.5;}break;}
-    const fly=!!FLY[id],need=def.boss?5:1;g.rotation.order='YXZ';
+    const fly=!!FLY[id],need=def.boss?7:1;g.rotation.order='YXZ';
     const c={def,g,sc:g.scale.x,x,z,y:fly?FLYH[id]:0,fly,vx:0,vz:0,tm:0,hp:need,need,stun:0,st:'free',bt:0,bub:null,ph:R()*6,flash:0,yaw:R()*6,cd:1+R()*2,t2:def.boss?4:R(),air:0,burst:0,cs:0,cw:0,od:1,om:1,lift:0,ly:0,rear:0,rr:0,puff:1,puffT:1,
       r:Math.max(.3,Math.max(size.x,size.z)*.36),y0:box.min.y,y1:box.max.y,cy:(box.min.y+box.max.y)/2,R:Math.max(size.x,size.y,size.z)*.64};
     g.position.set(x,c.y,z);scene.add(g);G.cr.push(c);if(G.cr.length>1){c.st='wait';g.visible=false;}});
